@@ -1,13 +1,14 @@
 import com.hdfc.example.entities.*;
 import com.hdfc.example.enums.TransactionType;
 import com.hdfc.example.exceptions.InsufficientBalance;
-
+import com.hdfc.example.utils.Validator;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
+
 
 public class Main {
     private static final Map<String, Customer> customers = new HashMap<>();
@@ -39,9 +40,7 @@ public class Main {
         System.out.println("3. Perform Transactions");
         System.out.println("4. View Account Details");
         System.out.println("5. View Transaction History");
-        System.out.println("6. Simulate Concurrent Transfers");
-        System.out.println("7. Demo Mode (Complete Flow)");
-        System.out.println("8. Exit");
+        System.out.println("6. Exit");
 
         System.out.print("Enter choice: ");
         int choice = getInput();
@@ -62,13 +61,7 @@ public class Main {
                 viewtransactionhistory();
                 break;
             case 6:
-                simulateConcurrentTransfers();
-                break;
-            case 7:
-                demoMode();
-                break;
-            case 8:
-                System.out.println("Exiting... Goodbye!");
+                System.out.println("Thank you for using HDFC Mini Bank!");
                 return;
             default:
                 System.out.println("Invalid choice! try again");
@@ -88,35 +81,65 @@ public class Main {
 
     public static void registerCustomer() {
         System.out.println("\n == Customer Registration == ");
-        System.out.println(" Enter Customer ID: ");
+
+        System.out.print("Enter Customer ID (Format: CUST1234): ");
         String customerId = sc.nextLine().trim();
+
+        if (!Validator.isValidCustomerId(customerId)) {
+            System.out.println("Invalid Customer ID! Must follow format CUST followed by 4 digits.");
+            return;
+        }
 
         if (customers.containsKey(customerId)) {
             System.out.println("Customer already exists");
             return;
         }
-        System.out.println("Enter name: ");
+
+        System.out.print("Enter name (alphabets only): ");
         String name = sc.nextLine().trim();
+        if (!Validator.isValidNAME(name)) {
+            System.out.println("Invalid name! Only alphabets and spaces are allowed.");
+            return;
+        }
 
-        System.out.println("Enter Email: ");
+        System.out.print("Enter Email: ");
         String email = sc.nextLine().trim();
+        if (!Validator.isValidEmail(email)) {
+            System.out.println("Invalid email format!");
+            return;
+        }
 
-        System.out.println("Enter mobile no: ");
+        System.out.print("Enter mobile no (10 digits): ");
         String phone = sc.nextLine().trim();
+        if (!Validator.isValidPhone(phone)) {
+            System.out.println("Invalid phone number! Must be 10 digits.");
+            return;
+        }
 
-        System.out.println("Enter dob in yyyy-mm-dd ");
+        System.out.print("Enter dob in yyyy-mm-dd: ");
         String dobStr = sc.nextLine().trim();
         LocalDate dateofBirth;
         try {
             dateofBirth = LocalDate.parse(dobStr, dateFormatter);
+            if (!Validator.isValidAge(dateofBirth)) {
+                System.out.println("Customer must be at least 18 years old.");
+                return;
+            }
         } catch (Exception e) {
-            System.out.println("Invalid date format ");
+            System.out.println("Invalid date format.");
             return;
         }
-        System.out.println("Enter the password: ");
+
+
+        System.out.print("Enter the password (Min 8 chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char): ");
         String password = sc.nextLine().trim();
+        if (!Validator.isValidPassowrd(password)) {
+            System.out.println("Password doesn't meet complexity requirements.");
+            return;
+        }
 
         Customer customer = new Customer(customerId, name, phone, email, password, dateofBirth);
+        customers.put(customerId, customer); // This was missing!
         System.out.println("Customer Registered Successfully!");
     }
 
@@ -172,6 +195,7 @@ public class Main {
         System.out.println("\n === Perform Transaction ===");
         System.out.println("1. Deposit");
         System.out.println("2. Withdraw");
+        System.out.println("3. Transfer");
 
         System.out.println("Please select the transaction type: ");
 
@@ -207,6 +231,7 @@ public class Main {
             String transactionId = generateTransactionId();
             Transaction transaction = new Transaction(transactionId, accountNo, TransactionType.DEPOSIT, amount, LocalDateTime.now());
             transactions.add(transaction);
+            System.out.println("Deposit was successfully !!! New Balance: " + account.getBalance());
         } catch (Exception e) {
             System.out.println("Hello");
 
@@ -275,7 +300,10 @@ public class Main {
             toAccount.deposit(amount);
 
             String transactionId = generateTransactionId();
-            Transaction transaction = new Transaction(transactionId,amount, fromAccountNo, LocalDateTime.now(),TransactionType.TRANSFER,  toAccountNo);
+            Transaction txnFrom = new Transaction(transactionId, amount, fromAccountNo, LocalDateTime.now(), TransactionType.TRANSFER, toAccountNo);
+            transactions.add(txnFrom);
+            Transaction txnTo = new Transaction(transactionId, amount, toAccountNo, LocalDateTime.now(), TransactionType.DEPOSIT, null);
+            transactions.add(txnTo);
         } catch (NumberFormatException e) {
             System.out.println("Invalid amount entered!");
         } catch (InsufficientBalance e) {
@@ -312,9 +340,10 @@ public class Main {
             return;
         }
         List<Transaction> accountTransactions = transactions.stream()
-                .filter(t -> t.getAccountNo().equals(accountNo))
+                .filter(t -> accountNo.equals(t.getAccountNo()))
                 .sorted(Comparator.comparing(Transaction::getTimestamp).reversed())
-                .toList();
+                .collect(Collectors.toList());
+
         if (accountTransactions.isEmpty()) {
             System.out.println("No transactions found!");
         }
@@ -329,7 +358,7 @@ public class Main {
                 System.out.println(type.getDisplayName() + " : " + count + " transactions "));
 
 
+    }
 
     }
 
-}

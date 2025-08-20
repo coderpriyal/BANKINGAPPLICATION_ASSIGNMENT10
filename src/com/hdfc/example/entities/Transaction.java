@@ -14,26 +14,28 @@ public class Transaction {
     private TransactionType type;
     private String toAccountNo;
 
-    public Transaction(String transactionId, String accountNo, TransactionType deposit, BigDecimal amount, LocalDateTime now)
+    public Transaction()
     {}
 
     // Parameterized
-    public Transaction(String transactionId, BigDecimal amount, String accountNo, LocalDateTime timestamp, TransactionType type) {
+    public Transaction(String transactionId, String accountNo, TransactionType type, BigDecimal amount, LocalDateTime timestamp) {
         this.transactionId = transactionId;
-        this.amount = amount;
         this.accountNo = accountNo;
-        this.timestamp = timestamp;
         this.type = type;
+        this.amount = amount;
+        this.timestamp = timestamp;
     }
-    //used for transfer
-    public Transaction(String transactionId, BigDecimal amount, String accountNo, LocalDateTime timestamp, TransactionType type, String toAccountNo) {
+
+    // Constructor for Transfer
+    public Transaction(String transactionId, BigDecimal amount, String fromAccountNo, LocalDateTime timestamp, TransactionType type, String toAccountNo) {
         this.transactionId = transactionId;
-        this.amount = amount;
-        this.accountNo = accountNo;
-        this.timestamp = timestamp;
+        this.accountNo = fromAccountNo; // make sure to set this
         this.type = type;
+        this.amount = amount;
+        this.timestamp = timestamp;
         this.toAccountNo = toAccountNo;
     }
+
 
 
     public String getTransactionId() {
@@ -93,7 +95,9 @@ public class Transaction {
                 ", timestamp=" + timestamp +
                 ", type=" + type +
                 '}';
+
     }
+
     @Override
     public int hashCode()
     {
@@ -114,6 +118,7 @@ public class Transaction {
 
         return Objects.equals(transactionId, transaction.transactionId);
     }
+
 
 
 }
